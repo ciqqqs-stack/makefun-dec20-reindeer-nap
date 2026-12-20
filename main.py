@@ -22,7 +22,7 @@ def deliver() -> Path:
     shutil.copyfile(source, target)
     if target.stat().st_size != source.stat().st_size:
         raise IOError("copied picture size differs from the original")
-    print(f"delivered {target} ({target.stat().st_size} bytes)")
+    print(f"reindeer picture delivered to {target} ({target.stat().st_size} bytes)")
     return target
 
 
