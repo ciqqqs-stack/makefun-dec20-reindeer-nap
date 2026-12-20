@@ -1,21 +1,30 @@
+"""Copy the finished reindeer picture into the grader output folder."""
 import os
 import shutil
 from pathlib import Path
 
+PNG_MAGIC = bytes([137, 80, 78, 71, 13, 10, 26, 10])
+LIMIT_BYTES = 1024 * 1024
 
-def main():
-    src = Path(__file__).resolve().parent / "entry.png"
-    out_dir = Path(os.environ.get("MAKEFUN_OUTPUT_DIR", "/output"))
-    out_dir.mkdir(parents=True, exist_ok=True)
-    dst = out_dir / "entry.png"
-    header = src.read_bytes()[:8]
-    assert header == b"\x89PNG\r\n\x1a\n", "entry.png is not a valid PNG"
-    assert src.stat().st_size < 1024 * 1024, "entry.png must be under 1 MiB"
-    shutil.copyfile(src, dst)
-    assert dst.read_bytes()[:8] == header, "copied entry.png lost its PNG header"
-    assert dst.stat().st_size < 1024 * 1024, "entry.png must be under 1 MiB"
-    print(f"wrote {dst} ({dst.stat().st_size} bytes)")
+
+def deliver() -> Path:
+    here = Path(__file__).resolve().parent
+    source = here / "entry.png"
+    folder = Path(os.environ.get("MAKEFUN_OUTPUT_DIR", "/output"))
+    folder.mkdir(parents=True, exist_ok=True)
+    target = folder / "entry.png"
+    with source.open("rb") as fh:
+        magic = fh.read(len(PNG_MAGIC))
+    if magic != PNG_MAGIC:
+        raise ValueError("entry.png does not start with the PNG signature")
+    if source.stat().st_size >= LIMIT_BYTES:
+        raise ValueError("entry.png is not under the one-mebibyte cap")
+    shutil.copyfile(source, target)
+    if target.stat().st_size != source.stat().st_size:
+        raise IOError("copied picture size differs from the original")
+    print(f"delivered {target} ({target.stat().st_size} bytes)")
+    return target
 
 
 if __name__ == "__main__":
-    main()
+    deliver()
